@@ -24,8 +24,10 @@ Branch `claude/seating-orders-foundation-01SFTD4G`.
   - [x] Verified on PostgreSQL 16: patches re-run cleanly on a legacy install, fresh and upgraded shapes match, seeds load twice, constraints reject bad rows
 - [x] ALS rule specs in `docs/logic/` (one open order per table, status transitions, times_ordered, order total, server covers table, derived fields)
 - [ ] Operator: apply patches 001-004, rebuild ALS, implement the rule specs (LogicBank) and a status-vocabulary patch with the kitchen board
-- [ ] DTOs and `IApiService` for sections, tables, assignments, favorites, users
-- [ ] `ApiClient` with JWT auth and null-safe JSON reads (replace per-call libcurl in `RestApiService`)
+- [x] DTOs and `IApiService` for sections, tables, assignments, favorites, users, one-call order entry (new methods default to "needs the ALS data source" so local SQLite mode builds unchanged)
+- [x] `ApiClient` with JWT auth and null-safe JSON reads; `RestApiService` rebuilt on it (tests against `tests/mock_als.py`: `cmake -DBUILD_TESTS=ON`, then `ctest`)
+  - [ ] Operator: confirm ALS resource names (`src/services/AlsResources.h` assumes the class names in `model/app_model.yaml`, e.g. `/api/MenuItem/`; the old code called `/api/menu_item/`)
+  - Note: clients no longer send `total` or `unit_price`; until the ALS rules from `docs/logic/` exist, new order lines have unit price 0 and totals stay 0
 - [ ] Login with password (bcrypt) and role privileges; roles: Admin, Manager, Server, Counter, Kitchen
 - [ ] Manager setup screens: sections, tables, shift assignments, menu CRUD with photos
 

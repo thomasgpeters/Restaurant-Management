@@ -23,6 +23,9 @@ cmake .. -DCMAKE_BUILD_TYPE=Release && make -j$(nproc)
 DATA_SOURCE_TYPE=ALS ./restaurant_pos --docroot . --http-listen 0.0.0.0:8080
 ```
 
+ALS credentials come from the environment only: `ALS_AUTH_USER` and `ALS_AUTH_PASS` (unset means anonymous).
+Tests (no Wt or ALS needed; they start `tests/mock_als.py`): `cmake .. -DBUILD_TESTS=ON && make && ctest`.
+
 `DATA_SOURCE_TYPE=LOCAL` (default) uses embedded SQLite for development. Data source can also be set in
 `data/site-config.json`. See `README.md` for the ALS setup steps.
 
@@ -31,7 +34,9 @@ DATA_SOURCE_TYPE=ALS ./restaurant_pos --docroot . --http-listen 0.0.0.0:8080
 ```
 src/main.cpp            entry point, data source selection
 src/models/             Dto.h (plain DTOs), Models.h (Wt::Dbo, local mode only)
-src/services/           IApiService, RestApiService (ALS), LocalApiService (SQLite), SiteConfig
+src/services/           IApiService, RestApiService (ALS), LocalApiService (SQLite), SiteConfig,
+                        ApiClient (JSON:API + JWT, no Wt), AlsResources.h (resource names, one place)
+tests/                  ApiClient and RestApiService tests, mock_als.py
 src/ui/                 RestaurantApp shell, routing, header, theme
 src/widgets/            ManagerView, FrontDeskView, MobileFrontDeskView, KitchenView
 resources/style.css     themes via CSS custom properties (data-theme)

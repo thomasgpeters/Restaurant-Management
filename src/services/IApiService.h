@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <stdexcept>
 
 // ─── Abstract API Service Interface ──────────────────────────────────────────
 // All widgets program against this interface.  Concrete implementations:
@@ -49,4 +50,53 @@ public:
     virtual double getRevenue(long long restaurantId) = 0;
     virtual int getPendingOrderCount(long long restaurantId) = 0;
     virtual int getInProgressOrderCount(long long restaurantId) = 0;
+
+    // ── Features that need the ALS backend ──
+    // Defaults throw so LocalApiService (SQLite) keeps compiling unchanged.
+
+    // Order entry: one call creates the order and its lines. The server derives
+    // totals, unit prices and table state.
+    virtual OrderDto createOrder(const NewOrderDto&) { unsupported("createOrder"); return {}; }
+    virtual void updatePaymentStatus(long long, const std::string&) { unsupported("updatePaymentStatus"); }
+
+    // Order lists filtered on the server
+    virtual std::vector<OrderDto> getOrdersByType(long long, const std::string&, bool = true) {
+        unsupported("getOrdersByType"); return {}; }
+    virtual OrderDto getOpenOrderForTable(long long) { unsupported("getOpenOrderForTable"); return {}; }
+
+    // Menu management and popularity
+    virtual std::vector<MenuItemDto> getPopularMenuItems(long long, int) {
+        unsupported("getPopularMenuItems"); return {}; }
+    virtual MenuItemDto saveMenuItem(const MenuItemDto&) { unsupported("saveMenuItem"); return {}; }
+    virtual void deleteMenuItem(long long) { unsupported("deleteMenuItem"); }
+
+    // Favorites (per user)
+    virtual std::vector<FavoriteDto> getFavorites(long long) { unsupported("getFavorites"); return {}; }
+    virtual FavoriteDto addFavorite(long long, long long) { unsupported("addFavorite"); return {}; }
+    virtual void removeFavorite(long long) { unsupported("removeFavorite"); }
+
+    // Seating
+    virtual std::vector<SectionDto> getSections(long long) { unsupported("getSections"); return {}; }
+    virtual SectionDto saveSection(const SectionDto&) { unsupported("saveSection"); return {}; }
+    virtual void deleteSection(long long) { unsupported("deleteSection"); }
+
+    virtual std::vector<TableDto> getTables(long long) { unsupported("getTables"); return {}; }
+    virtual TableDto saveTable(const TableDto&) { unsupported("saveTable"); return {}; }
+    virtual void deleteTable(long long) { unsupported("deleteTable"); }
+
+    virtual std::vector<ServerAssignmentDto> getAssignments(long long, const std::string&) {
+        unsupported("getAssignments"); return {}; }
+    virtual ServerAssignmentDto saveAssignment(const ServerAssignmentDto&) {
+        unsupported("saveAssignment"); return {}; }
+    virtual void deleteAssignment(long long) { unsupported("deleteAssignment"); }
+
+    // Users
+    virtual std::vector<UserDto> getUsers(long long) { unsupported("getUsers"); return {}; }
+    virtual UserDto saveUser(const UserDto&) { unsupported("saveUser"); return {}; }
+
+protected:
+    [[noreturn]] static void failUnsupported(const char* what) {
+        throw std::runtime_error(std::string(what) + " needs the ALS data source");
+    }
+    static void unsupported(const char* what) { failUnsupported(what); }
 };

@@ -34,6 +34,7 @@ endif()
 
 # ─── libcurl (for RestApiService HTTP client) ────────────────────────────────
 find_package(CURL REQUIRED)
+find_package(nlohmann_json 3.2 REQUIRED)
 
 # ─── Boost ───────────────────────────────────────────────────────────────────
 find_package(Boost REQUIRED COMPONENTS filesystem thread)
@@ -41,6 +42,7 @@ find_package(Boost REQUIRED COMPONENTS filesystem thread)
 # ─── Source files ────────────────────────────────────────────────────────────
 set(SOURCES
     src/main.cpp
+    src/services/ApiClient.cpp
     src/services/ApiService.cpp
     src/services/LocalApiService.cpp
     src/services/RestApiService.cpp
@@ -70,6 +72,7 @@ target_link_libraries(restaurant_pos PRIVATE
     ${SQLITE3_LIBRARIES}
     ${Boost_LIBRARIES}
     CURL::libcurl
+    nlohmann_json::nlohmann_json
     pthread
 )
 
@@ -94,3 +97,21 @@ add_custom_command(TARGET restaurant_pos POST_BUILD
 # ─── Install ─────────────────────────────────────────────────────────────────
 install(TARGETS restaurant_pos DESTINATION bin)
 install(DIRECTORY resources/ DESTINATION share/restaurant_pos/resources)
+
+# ─── Tests (ApiClient against tests/mock_als.py; no Wt needed) ───────────────
+option(BUILD_TESTS "Build unit tests" OFF)
+if(BUILD_TESTS)
+    enable_testing()
+    add_executable(api_client_test tests/api_client_test.cpp src/services/ApiClient.cpp)
+    target_include_directories(api_client_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(api_client_test PRIVATE CURL::libcurl nlohmann_json::nlohmann_json pthread)
+    add_test(NAME api_client
+        COMMAND ${CMAKE_SOURCE_DIR}/tests/run_api_client_test.sh $<TARGET_FILE:api_client_test>)
+
+    add_executable(rest_service_test tests/rest_service_test.cpp
+        src/services/RestApiService.cpp src/services/ApiClient.cpp src/services/SiteConfig.cpp)
+    target_include_directories(rest_service_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(rest_service_test PRIVATE CURL::libcurl nlohmann_json::nlohmann_json pthread)
+    add_test(NAME rest_service
+        COMMAND ${CMAKE_SOURCE_DIR}/tests/run_api_client_test.sh $<TARGET_FILE:rest_service_test>)
+endif()

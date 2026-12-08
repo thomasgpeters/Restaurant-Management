@@ -69,15 +69,17 @@ INSERT INTO menu_item (name, description, price, available, category_id) VALUES
     ('Iced Latte',        'Espresso with cold milk over ice',                          4.49, TRUE, 5);
 
 -- ── Default Users ───────────────────────────────────────────────────────
-INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
-    ('sia_manager',   'Siam Garden Manager',    'Manager',    1),
-    ('sia_frontdesk', 'Siam Garden Front Desk', 'Front Desk', 1),
-    ('sia_kitchen',   'Siam Garden Kitchen',    'Kitchen',    1);
+-- Demo users all share the password demo1234 (bcrypt hash below). Demo data only: change before real use.
+INSERT INTO app_user (username, display_name, role, restaurant_id, password_hash) VALUES
+    ('sia_admin',     'Siam Garden Admin',    'Admin',      1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('sia_manager',   'Siam Garden Manager',    'Manager',    1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('sia_frontdesk', 'Siam Garden Front Desk', 'Front Desk', 1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('sia_kitchen',   'Siam Garden Kitchen',    'Kitchen',    1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm');
 
 -- ── Seating: sections, tables (number, seats), and today's server assignment ──
-INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
-    ('sia_server',  'Siam Garden Server',   'Server', (SELECT MIN(id) FROM restaurant)),
-    ('sia_server2', 'Siam Garden Server 2', 'Server', (SELECT MIN(id) FROM restaurant));
+INSERT INTO app_user (username, display_name, role, restaurant_id, password_hash) VALUES
+    ('sia_server',  'Siam Garden Server',   'Server', (SELECT MIN(id) FROM restaurant), '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('sia_server2', 'Siam Garden Server 2', 'Server', (SELECT MIN(id) FROM restaurant), '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm');
 
 INSERT INTO dining_section (name, sort_order, restaurant_id) VALUES
     ('Window', 1, (SELECT MIN(id) FROM restaurant)),

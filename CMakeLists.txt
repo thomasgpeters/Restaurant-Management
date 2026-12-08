@@ -40,13 +40,23 @@ find_package(nlohmann_json 3.2 REQUIRED)
 find_package(Boost REQUIRED COMPONENTS filesystem thread)
 
 # ─── Source files ────────────────────────────────────────────────────────────
-set(SOURCES
-    src/main.cpp
+# Wt-free core: ALS client, REST service, config, authentication. Shared by the app and the tests.
+add_library(pos_core STATIC
     src/services/ApiClient.cpp
-    src/services/ApiService.cpp
-    src/services/LocalApiService.cpp
     src/services/RestApiService.cpp
     src/services/SiteConfig.cpp
+    src/auth/AuthService.cpp
+    src/auth/BcryptUtil.cpp
+    src/auth/Roles.cpp
+    src/auth/bcrypt/blowfish.cpp
+)
+target_include_directories(pos_core PUBLIC ${CMAKE_SOURCE_DIR}/src ${CMAKE_SOURCE_DIR}/src/auth)
+target_link_libraries(pos_core PUBLIC CURL::libcurl nlohmann_json::nlohmann_json pthread)
+
+set(SOURCES
+    src/main.cpp
+    src/services/ApiService.cpp
+    src/services/LocalApiService.cpp
     src/ui/RestaurantApp.cpp
     src/widgets/ManagerView.cpp
     src/widgets/FrontDeskView.cpp
@@ -65,6 +75,7 @@ target_include_directories(restaurant_pos PRIVATE
 )
 
 target_link_libraries(restaurant_pos PRIVATE
+    pos_core
     ${WT_LIB}
     ${WTHTTP_LIB}
     ${WTDBO_LIB}
@@ -98,15 +109,17 @@ add_custom_command(TARGET restaurant_pos POST_BUILD
 install(TARGETS restaurant_pos DESTINATION bin)
 install(DIRECTORY resources/ DESTINATION share/restaurant_pos/resources)
 
-# ─── Integration test against a live ALS (no mocks) ──────────────────────────
+# ─── Tests against a live ALS (no mocks) ────────────────────────────────────
 # ALS_TEST_URL (default http://localhost:5656/api), optional ALS_AUTH_USER/PASS.
-# Creates and removes its own "zz-test" rows; point it at a scratch database.
-option(BUILD_TESTS "Build the live ALS integration test" OFF)
+# They create and remove their own "zz-test" rows; point them at a scratch database.
+option(BUILD_TESTS "Build the live ALS tests" OFF)
 if(BUILD_TESTS)
     enable_testing()
-    add_executable(live_als_test tests/live_als_test.cpp
-        src/services/RestApiService.cpp src/services/ApiClient.cpp src/services/SiteConfig.cpp)
-    target_include_directories(live_als_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(live_als_test PRIVATE CURL::libcurl nlohmann_json::nlohmann_json pthread)
+    add_executable(live_als_test tests/live_als_test.cpp)
+    target_link_libraries(live_als_test PRIVATE pos_core)
     add_test(NAME live_als COMMAND live_als_test)
+
+    add_executable(auth_test tests/auth_test.cpp)
+    target_link_libraries(auth_test PRIVATE pos_core)
+    add_test(NAME auth COMMAND auth_test)
 endif()

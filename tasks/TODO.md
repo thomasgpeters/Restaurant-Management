@@ -29,7 +29,11 @@ Branch `claude/seating-orders-foundation-01SFTD4G`.
   - [x] ALS resource names confirmed on a live ALS: class names (`/api/MenuItem/`); the old code's `/api/menu_item/` was wrong
   - [ ] Operator: if your ALS runs on psycopg 3 (Python 3.13 default), switch `SQLALCHEMY_DATABASE_URI` in `config/config.py` to `postgresql+psycopg2://`; psycopg 3 rejects date filters
   - Note: clients no longer send `total` or `unit_price`; until the ALS rules from `docs/logic/` exist, new order lines have unit price 0 and totals stay 0
-- [ ] Login with password (bcrypt) and role privileges; roles: Admin, Manager, Server, Counter, Kitchen
+- [x] Login with password (bcrypt) and role privileges; roles: Admin, Manager, Server, Counter, Kitchen
+  - [x] `src/auth/` (Roles, AuthService, BcryptUtil), login screen, role routing, per-session lockout; demo users in all seeds
+  - [x] Tested: bcrypt both ways against Python's bcrypt, login flow against a live ALS, every role in Chromium
+  - [ ] Manager screen to add users and set or reset passwords (`AuthService::setPassword` is ready)
+  - [ ] ALS exposes `password_hash` to any signed-in API user. Hide that column for non-admin roles in ALS security (or serve login from an ALS endpoint) before real use
 - [ ] Manager setup screens: sections, tables, shift assignments, menu CRUD with photos
 
 ## Phase 2 — Order-taker experience (fast)

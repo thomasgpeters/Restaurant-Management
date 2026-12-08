@@ -7,9 +7,11 @@
 #include <Wt/WPushButton.h>
 #include <Wt/WStackedWidget.h>
 #include <Wt/WText.h>
+#include <chrono>
 #include <functional>
 #include <memory>
 
+#include "../auth/AuthService.h"
 #include "../services/IApiService.h"
 #include "../services/SiteConfig.h"
 
@@ -42,6 +44,12 @@ private:
     void setupLayout();
     void showLoginScreen();
     void showRoleView(long long userId);
+    void showLoginForm(Wt::WContainerWidget* panel, Wt::WComboBox* restCombo,
+                       const std::vector<long long>& restIds);
+    void showLegacyRolePicker(Wt::WContainerWidget* panel, Wt::WComboBox* restCombo,
+                              const std::vector<long long>& restIds);
+    void finishLogin(const SessionUser& user);
+    bool allowed(Area area) const;
     void showManagerView(long long restaurantId);
     void showFrontDeskView(long long restaurantId);
     void showKitchenView(long long restaurantId);
@@ -75,6 +83,12 @@ private:
     Wt::WText* headerThemeIcon_ = nullptr;
     Wt::WContainerWidget* headerRefreshBtn_ = nullptr;
     Wt::WPushButton* headerLogoutBtn_ = nullptr;
+
+    // Password login (ALS data source). Failed attempts lock the form for a short while per session.
+    std::unique_ptr<AuthService> auth_;
+    SessionUser sessionUser_;
+    int failedLogins_ = 0;
+    std::chrono::steady_clock::time_point lockedUntil_{};
 
     long long currentUserId_ = -1;
     long long currentRestaurantId_ = -1;

@@ -531,3 +531,22 @@ UserDto RestApiService::saveUser(const UserDto& u) {
                         : client()->create(als::AppUser.path, als::AppUser.type, attrs);
     return mapOne(doc, toUser);
 }
+
+std::optional<LoginRecordDto> RestApiService::getLoginRecord(long long restaurantId,
+                                                              const std::string& username) {
+    Json doc = client()->get(als::AppUser.path,
+                             {eq("restaurant_id", restaurantId),
+                              api::ApiClient::filter("username", username),
+                              {"page[limit]", "1"}});
+    const Json& d = api::dataOf(doc);
+    if (!d.is_array() || d.empty()) return std::nullopt;
+    LoginRecordDto rec;
+    rec.user = toUser(d[0]);
+    rec.password_hash = api::str(api::attrsOf(d[0]), "password_hash");
+    return rec;
+}
+
+void RestApiService::setPasswordHash(long long userId, const std::string& hash) {
+    client()->update(als::AppUser.path, std::to_string(userId), als::AppUser.type,
+                     {{"password_hash", hash}});
+}

@@ -4,11 +4,13 @@
 #include <Wt/WEnvironment.h>
 #include <Wt/WBreak.h>
 #include <Wt/WComboBox.h>
+#include <Wt/WLineEdit.h>
 #include <Wt/WCssDecorationStyle.h>
 #include <Wt/WPushButton.h>
 #include <Wt/WText.h>
 
 #include <sstream>
+#include <vector>
 #include <iomanip>
 
 #include "../widgets/ManagerView.h"
@@ -44,6 +46,8 @@ RestaurantApp::RestaurantApp(const Wt::WEnvironment& env,
 
     // Connect theme change signal
     themeChanged_.connect(this, &RestaurantApp::onThemeChanged);
+
+    auth_ = std::make_unique<AuthService>(*api_);
 
     setupLayout();
     showLoginScreen();
@@ -295,7 +299,8 @@ void RestaurantApp::showLoginScreen() {
     loginPanel->addWidget(std::make_unique<Wt::WText>("<h2>Welcome to Restaurant POS</h2>"))
         ->addStyleClass("login-title");
     loginPanel->addWidget(std::make_unique<Wt::WText>(
-        "<p>Select a restaurant and role to begin</p>"))
+        api_->supportsLogin() ? "<p>Sign in to begin</p>"
+                              : "<p>Select a restaurant and role to begin</p>"))
         ->addStyleClass("login-subtitle");
 
     // Restaurant selection
@@ -313,8 +318,95 @@ void RestaurantApp::showLoginScreen() {
         restIds.push_back(r.id);
     }
 
-    // Role selection
-    auto roleGroup = loginPanel->addWidget(std::make_unique<Wt::WContainerWidget>());
+    if (api_->supportsLogin())
+        showLoginForm(loginPanel, restCombo, restIds);
+    else
+        showLegacyRolePicker(loginPanel, restCombo, restIds);
+}
+
+void RestaurantApp::showLoginForm(Wt::WContainerWidget* panel, Wt::WComboBox* restCombo,
+                                  const std::vector<long long>& restIds) {
+    auto userGroup = panel->addWidget(std::make_unique<Wt::WContainerWidget>());
+    userGroup->addStyleClass("form-group");
+    userGroup->addWidget(std::make_unique<Wt::WText>("Username"));
+    auto userEdit = userGroup->addWidget(std::make_unique<Wt::WLineEdit>());
+    userEdit->addStyleClass("form-control");
+    userEdit->setAttributeValue("autocomplete", "username");
+
+    auto passGroup = panel->addWidget(std::make_unique<Wt::WContainerWidget>());
+    passGroup->addStyleClass("form-group");
+    passGroup->addWidget(std::make_unique<Wt::WText>("Password"));
+    auto passEdit = passGroup->addWidget(std::make_unique<Wt::WLineEdit>());
+    passEdit->addStyleClass("form-control");
+    passEdit->setEchoMode(Wt::EchoMode::Password);
+    passEdit->setAttributeValue("autocomplete", "current-password");
+
+    auto message = panel->addWidget(std::make_unique<Wt::WText>());
+    message->addStyleClass("login-error");
+    message->setHidden(true);
+
+    auto signIn = panel->addWidget(std::make_unique<Wt::WPushButton>("Sign in"));
+    signIn->addStyleClass("btn btn-primary btn-lg login-btn");
+
+    auto attempt = [this, restCombo, restIds, userEdit, passEdit, message] {
+        auto now = std::chrono::steady_clock::now();
+        if (now < lockedUntil_) {
+            auto secs = std::chrono::duration_cast<std::chrono::seconds>(lockedUntil_ - now).count() + 1;
+            message->setText("Too many attempts. Try again in " + std::to_string(secs) + " seconds.");
+            message->setHidden(false);
+            passEdit->setText("");
+            return;
+        }
+        int idx = restCombo->currentIndex();
+        if (idx < 0 || idx >= static_cast<int>(restIds.size())) return;
+
+        LoginResult r;
+        try {
+            r = auth_->login(restIds[idx], userEdit->text().toUTF8(), passEdit->text().toUTF8());
+        } catch (const std::exception& e) {
+            message->setText("Cannot reach the server. Try again.");
+            message->setHidden(false);
+            return;
+        }
+        if (!r.ok) {
+            if (++failedLogins_ >= 5) {
+                failedLogins_ = 0;
+                lockedUntil_ = now + std::chrono::seconds(30);
+            }
+            message->setText(r.message);
+            message->setHidden(false);
+            passEdit->setText("");
+            return;
+        }
+        failedLogins_ = 0;
+        finishLogin(r.user);
+    };
+    signIn->clicked().connect(attempt);
+    passEdit->enterPressed().connect(attempt);
+    userEdit->enterPressed().connect([passEdit] { passEdit->setFocus(); });
+    userEdit->setFocus();
+}
+
+void RestaurantApp::finishLogin(const SessionUser& user) {
+    sessionUser_ = user;
+    currentUserId_ = user.id;
+    currentRestaurantId_ = user.restaurant_id;
+    currentRole_ = roleName(user.role);
+
+    std::string restName = api_->getRestaurant(user.restaurant_id).name;
+    headerUserInfo_->setText(restName + " | " + user.display_name + " (" + currentRole_ + ")");
+
+    switch (homeArea(user.role)) {
+        case Area::ManagerTools: showManagerView(user.restaurant_id); break;
+        case Area::KitchenBoard: showKitchenView(user.restaurant_id); break;
+        default: showFrontDeskView(user.restaurant_id); break;
+    }
+}
+
+// Data sources without app_user passwords (local SQLite) keep the old role picker for development.
+void RestaurantApp::showLegacyRolePicker(Wt::WContainerWidget* panel, Wt::WComboBox* restCombo,
+                                         const std::vector<long long>& restIds) {
+    auto roleGroup = panel->addWidget(std::make_unique<Wt::WContainerWidget>());
     roleGroup->addStyleClass("form-group");
     roleGroup->addWidget(std::make_unique<Wt::WText>("Role"));
 
@@ -324,19 +416,15 @@ void RestaurantApp::showLoginScreen() {
     roleCombo->addItem("Front Desk");
     roleCombo->addItem("Kitchen Operations");
 
-    // Login button
-    auto loginBtn = loginPanel->addWidget(std::make_unique<Wt::WPushButton>("Enter POS"));
+    auto loginBtn = panel->addWidget(std::make_unique<Wt::WPushButton>("Enter POS"));
     loginBtn->addStyleClass("btn btn-primary btn-lg login-btn");
     loginBtn->clicked().connect([this, restCombo, roleCombo, restIds] {
         int restIdx = restCombo->currentIndex();
         int roleIdx = roleCombo->currentIndex();
-
         if (restIdx < 0 || restIdx >= (int)restIds.size()) return;
 
         currentRestaurantId_ = restIds[restIdx];
-
-        auto rest = api_->getRestaurant(currentRestaurantId_);
-        std::string restName = rest.name;
+        std::string restName = api_->getRestaurant(currentRestaurantId_).name;
 
         switch (roleIdx) {
             case 0:
@@ -358,7 +446,13 @@ void RestaurantApp::showLoginScreen() {
     });
 }
 
+bool RestaurantApp::allowed(Area area) const {
+    // Without password login there is no identity to check (development role picker).
+    return !api_->supportsLogin() || canAccess(sessionUser_.role, area);
+}
+
 void RestaurantApp::showManagerView(long long restaurantId) {
+    if (!allowed(Area::ManagerTools)) return;
     workspace_->clear();
     workspace_->removeStyleClass("login-mode");
     headerLogoutBtn_->setHidden(false);
@@ -368,6 +462,7 @@ void RestaurantApp::showManagerView(long long restaurantId) {
 }
 
 void RestaurantApp::showFrontDeskView(long long restaurantId) {
+    if (!allowed(Area::OrderEntry)) return;
     workspace_->clear();
     workspace_->removeStyleClass("login-mode");
     headerLogoutBtn_->setHidden(false);
@@ -384,6 +479,7 @@ void RestaurantApp::showFrontDeskView(long long restaurantId) {
 }
 
 void RestaurantApp::showKitchenView(long long restaurantId) {
+    if (!allowed(Area::KitchenBoard)) return;
     workspace_->clear();
     workspace_->removeStyleClass("login-mode");
     headerLogoutBtn_->setHidden(false);
@@ -395,6 +491,7 @@ void RestaurantApp::showKitchenView(long long restaurantId) {
 }
 
 void RestaurantApp::logout() {
+    sessionUser_ = SessionUser{};
     currentUserId_ = -1;
     currentRestaurantId_ = -1;
     currentRole_.clear();

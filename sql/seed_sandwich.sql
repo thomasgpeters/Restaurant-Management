@@ -75,15 +75,17 @@ INSERT INTO menu_item (name, description, price, available, category_id) VALUES
     ('Flat White',        'Ristretto shots with micro-foam milk',                            4.49, TRUE, 5);
 
 -- ── Default Users ───────────────────────────────────────────────────────
-INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
-    ('the_manager',   'The Crafted Bite Manager',    'Manager',    1),
-    ('the_frontdesk', 'The Crafted Bite Front Desk', 'Front Desk', 1),
-    ('the_kitchen',   'The Crafted Bite Kitchen',    'Kitchen',    1);
+-- Demo users all share the password demo1234 (bcrypt hash below). Demo data only: change before real use.
+INSERT INTO app_user (username, display_name, role, restaurant_id, password_hash) VALUES
+    ('the_admin',     'The Crafted Bite Admin',    'Admin',      1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('the_manager',   'The Crafted Bite Manager',    'Manager',    1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('the_frontdesk', 'The Crafted Bite Front Desk', 'Front Desk', 1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('the_kitchen',   'The Crafted Bite Kitchen',    'Kitchen',    1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm');
 
 -- ── Seating: sections, tables (number, seats), and today's server assignment ──
-INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
-    ('the_server',  'The Crafted Bite Server',   'Server', (SELECT MIN(id) FROM restaurant)),
-    ('the_server2', 'The Crafted Bite Server 2', 'Server', (SELECT MIN(id) FROM restaurant));
+INSERT INTO app_user (username, display_name, role, restaurant_id, password_hash) VALUES
+    ('the_server',  'The Crafted Bite Server',   'Server', (SELECT MIN(id) FROM restaurant), '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('the_server2', 'The Crafted Bite Server 2', 'Server', (SELECT MIN(id) FROM restaurant), '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm');
 
 INSERT INTO dining_section (name, sort_order, restaurant_id) VALUES
     ('Window', 1, (SELECT MIN(id) FROM restaurant)),

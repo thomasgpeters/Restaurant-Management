@@ -4,6 +4,7 @@
 #include <vector>
 #include <string>
 #include <memory>
+#include <optional>
 #include <stdexcept>
 
 // ─── Abstract API Service Interface ──────────────────────────────────────────
@@ -89,6 +90,13 @@ public:
     virtual ServerAssignmentDto saveAssignment(const ServerAssignmentDto&) {
         unsupported("saveAssignment"); return {}; }
     virtual void deleteAssignment(long long) { unsupported("deleteAssignment"); }
+
+    // Password login. supportsLogin() is false for data sources without app_user passwords
+    // (local SQLite), where the app keeps the old role picker for development.
+    virtual bool supportsLogin() const { return false; }
+    virtual std::optional<LoginRecordDto> getLoginRecord(long long, const std::string&) {
+        unsupported("getLoginRecord"); return std::nullopt; }
+    virtual void setPasswordHash(long long, const std::string&) { unsupported("setPasswordHash"); }
 
     // Users
     virtual std::vector<UserDto> getUsers(long long) { unsupported("getUsers"); return {}; }

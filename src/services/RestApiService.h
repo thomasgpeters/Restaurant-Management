@@ -80,6 +80,11 @@ public:
     ServerAssignmentDto saveAssignment(const ServerAssignmentDto& assignment) override;
     void deleteAssignment(long long id) override;
 
+    bool supportsLogin() const override { return true; }
+    std::optional<LoginRecordDto> getLoginRecord(long long restaurantId,
+                                                  const std::string& username) override;
+    void setPasswordHash(long long userId, const std::string& hash) override;
+
     std::vector<UserDto> getUsers(long long restaurantId) override;
     UserDto saveUser(const UserDto& user) override;
 

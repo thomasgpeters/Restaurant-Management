@@ -73,6 +73,13 @@ struct UserDto {
     bool active = true;
 };
 
+// Only returned by IApiService::getLoginRecord; kept apart from UserDto so lists of
+// users never carry password hashes.
+struct LoginRecordDto {
+    UserDto user;
+    std::string password_hash;
+};
+
 // ─── Seating ─────────────────────────────────────────────────────────────────
 
 struct SectionDto {

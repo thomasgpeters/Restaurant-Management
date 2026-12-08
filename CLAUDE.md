@@ -41,7 +41,9 @@ src/main.cpp            entry point, data source selection
 src/models/             Dto.h (plain DTOs), Models.h (Wt::Dbo, local mode only)
 src/services/           IApiService, RestApiService (ALS), LocalApiService (SQLite), SiteConfig,
                         ApiClient (JSON:API + JWT, no Wt), AlsResources.h (resource names, one place)
-tests/                  live_als_test.cpp (integration test against a real ALS)
+src/auth/               Roles (role -> screens), AuthService (login, set password), BcryptUtil; no Wt.
+                        Wt-free code lives in the pos_core library that the app and tests share
+tests/                  live_als_test.cpp, auth_test.cpp (integration tests against a real ALS)
 src/ui/                 RestaurantApp shell, routing, header, theme
 src/widgets/            ManagerView, FrontDeskView, MobileFrontDeskView, KitchenView
 resources/style.css     themes via CSS custom properties (data-theme)
@@ -64,8 +66,14 @@ model/app_model.yaml    ALS-generated; do not hand-edit
 ## 5. Roles
 
 `Admin`, `Manager`, `Server` (dine-in, assigned tables), `Counter` (takeout, online queue), `Kitchen`.
-The role is stored in `app_user.role`. Until password login ships (see `tasks/TODO.md`), the login screen
-only picks a role; do not treat it as security.
+The role is stored in `app_user.role`; the old value `Front Desk` is read as `Counter`.
+Password login is on whenever the data source supports it (ALS): users sign in with username and password
+(bcrypt in `app_user.password_hash`, checked in `AuthService`), land on the screen for their role
+(`Roles.h`: Admin and Manager to manager tools, Server and Counter to order entry, Kitchen to the kitchen board),
+and a session locks the form for 30 seconds after 5 failures. Local SQLite mode keeps the old role picker for
+development only; it is not security. The seeds create demo users (`sia_`, `gol_`, `the_` + admin, manager,
+frontdesk, kitchen, server, server2) that share the password `demo1234`; change them before real use.
+Passwords travel through the Wt session, so run the app behind TLS.
 
 ## 6. Order model
 

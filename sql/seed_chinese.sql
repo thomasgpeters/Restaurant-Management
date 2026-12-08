@@ -69,15 +69,17 @@ INSERT INTO menu_item (name, description, price, available, category_id) VALUES
     ('Iced Americano',    'Espresso with cold water over ice',                           3.49, TRUE, 5);
 
 -- ── Default Users ───────────────────────────────────────────────────────
-INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
-    ('gol_manager',   'Golden Dragon Manager',    'Manager',    1),
-    ('gol_frontdesk', 'Golden Dragon Front Desk', 'Front Desk', 1),
-    ('gol_kitchen',   'Golden Dragon Kitchen',    'Kitchen',    1);
+-- Demo users all share the password demo1234 (bcrypt hash below). Demo data only: change before real use.
+INSERT INTO app_user (username, display_name, role, restaurant_id, password_hash) VALUES
+    ('gol_admin',     'Golden Dragon Admin',    'Admin',      1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('gol_manager',   'Golden Dragon Manager',    'Manager',    1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('gol_frontdesk', 'Golden Dragon Front Desk', 'Front Desk', 1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('gol_kitchen',   'Golden Dragon Kitchen',    'Kitchen',    1, '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm');
 
 -- ── Seating: sections, tables (number, seats), and today's server assignment ──
-INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
-    ('gol_server',  'Golden Dragon Server',   'Server', (SELECT MIN(id) FROM restaurant)),
-    ('gol_server2', 'Golden Dragon Server 2', 'Server', (SELECT MIN(id) FROM restaurant));
+INSERT INTO app_user (username, display_name, role, restaurant_id, password_hash) VALUES
+    ('gol_server',  'Golden Dragon Server',   'Server', (SELECT MIN(id) FROM restaurant), '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm'),
+    ('gol_server2', 'Golden Dragon Server 2', 'Server', (SELECT MIN(id) FROM restaurant), '$2a$10$IDxywhAAOUZlz6xZyEg4KOy.SwBt246gzX9yNBeJrjlCKZiprJjsm');
 
 INSERT INTO dining_section (name, sort_order, restaurant_id) VALUES
     ('Window', 1, (SELECT MIN(id) FROM restaurant)),

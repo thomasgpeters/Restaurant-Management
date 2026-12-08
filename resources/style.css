@@ -263,6 +263,13 @@ body {
     margin-bottom: 24px;
 }
 
+.login-error {
+    display: block;
+    margin-bottom: 12px;
+    color: var(--color-danger);
+    font-weight: 500;
+}
+
 .login-btn {
     margin-top: 20px;
     width: 100%;

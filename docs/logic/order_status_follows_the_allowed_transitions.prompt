@@ -1,0 +1,7 @@
+Order status follows the allowed transitions
+
+Fulfillment status moves forward only: Queued, Preparing, Ready, then Served (Dine-In) or Picked Up (Takeout, Online, Partner), then Completed. Cancelled is allowed from any state before Completed. Moving backwards, or using Picked Up on a Dine-In order, is refused.
+
+The system stamps ready_at when the order becomes Ready and completed_at when it becomes Completed; clients never write them.
+
+Transition: until the kitchen board ships, the legacy values Pending and In Progress mean Queued and Preparing. A later patch migrates the stored values and this rule drops the aliases.

@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "name": "Two lines add up to the order total",
+      "operation": "insert",
+      "entity": "OrderItem",
+      "expectation": "accepted"
+    },
+    {
+      "name": "A client-supplied unit_price is replaced by the menu price",
+      "operation": "insert",
+      "entity": "OrderItem",
+      "expectation": "accepted"
+    }
+  ]
+}

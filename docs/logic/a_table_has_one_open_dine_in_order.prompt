@@ -1,0 +1,5 @@
+A table has one open dine-in order
+
+Seating a party at a table that already has an open dine-in order is refused. An order is open until it is Served, Completed or Cancelled. A table's state (Available, Occupied, Needs Clearing) is derived from its orders and is never typed in.
+
+Owner decision: one open order per table for now; split checks use seat numbers later.

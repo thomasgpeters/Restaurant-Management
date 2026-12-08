@@ -6,7 +6,8 @@ These SQL files set up a PostgreSQL database for use with [ApiLogicServer](https
 
 | File | Description |
 |------|-------------|
-| `schema.sql` | Creates all tables, indexes, and default config rows |
+| `schema.sql` | Creates all tables, indexes, and default config rows (fresh installs) |
+| `../database/patches/NNN_*.sql` | Numbered, idempotent upgrades for existing installs; must produce the same shape as `schema.sql` |
 | `seed_thai.sql` | Seed data for **Siam Garden** (Thai restaurant) |
 | `seed_chinese.sql` | Seed data for **Golden Dragon** (Chinese restaurant) |
 | `seed_sandwich.sql` | Seed data for **The Crafted Bite** (sandwich shop) |
@@ -19,7 +20,11 @@ restaurant
 │   └── menu_item     (dishes with price and availability)
 ├── orders            (customer orders with status tracking)
 │   └── order_item    (line items referencing menu_item)
-├── app_user          (POS operators: Manager, Front Desk, Kitchen)
+├── app_user          (operators: Admin, Manager, Server, Counter, Kitchen)
+│   ├── user_favorite     (pinned dishes per user)
+│   └── server_assignment (server to a section or one table, per shift date)
+├── dining_section    (Window, Center, Counter, Patio)
+│   └── dining_table  (table number, seats, floor position)
 └── site_config       (key-value store for POS settings)
 ```
 
@@ -96,10 +101,14 @@ All files are compatible with pgAdmin's Query Tool:
 |-------|---------|-------------|
 | `restaurant` | Restaurant profiles | `name`, `cuisine_type`, `description` |
 | `category` | Menu sections per restaurant | `name`, `sort_order`, FK `restaurant_id` |
-| `menu_item` | Individual dishes | `name`, `price`, `available`, FK `category_id` |
-| `orders` | Customer orders | `table_number`, `status`, `total`, FK `restaurant_id` |
-| `order_item` | Line items on an order | `quantity`, `unit_price`, FK `order_id`, FK `menu_item_id` |
-| `app_user` | POS operator accounts | `username`, `role`, FK `restaurant_id` |
+| `menu_item` | Individual dishes | `name`, `price`, `available`, `image_url`, `times_ordered` (derived by ALS), FK `category_id` |
+| `orders` | Customer orders | `order_type`, `source`, `status`, `payment_status`, `total`, `guest_count`, FK `table_id`, FK `server_id`, FK `restaurant_id` |
+| `order_item` | Line items on an order | `quantity`, `unit_price`, `seat_number`, FK `order_id`, FK `menu_item_id` |
+| `app_user` | POS operator accounts | `username`, `role`, `password_hash`, `active`, FK `restaurant_id` |
+| `dining_section` | Seating sections | `name`, `sort_order`, FK `restaurant_id` |
+| `dining_table` | Tables and counter stools | `table_number`, `seats`, `pos_x`, `pos_y`, FK `section_id` |
+| `server_assignment` | Who covers what, per shift date | `shift_date`, FK `user_id`, FK `section_id` or `table_id` |
+| `user_favorite` | Per-user pinned dishes | FK `user_id`, FK `menu_item_id` |
 | `site_config` | Key-value POS settings | `config_key`, `config_value` |
 
 ## Seed Data Summary
@@ -107,7 +116,8 @@ All files are compatible with pgAdmin's Query Tool:
 Each seed file creates one restaurant with:
 - 5 menu categories
 - 15-20 menu items with prices
-- 3 users (one per role: Manager, Front Desk, Kitchen)
+- 5 users (Manager, Front Desk, Kitchen, and two Servers)
+- 4 dining sections (Window, Center, Counter, Patio) and 20 tables with 58 seats, plus today's server assignments
 - 3 sample orders in various statuses (Pending, In Progress, Ready)
 
 | Seed File | Restaurant | Cuisine | Example Items |

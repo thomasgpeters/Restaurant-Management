@@ -1,0 +1,18 @@
+{
+  "cases": [
+    {
+      "name": "Writing times_ordered is refused",
+      "operation": "update",
+      "entity": "MenuItem",
+      "expectation": "rejected",
+      "expected_message": "derived"
+    },
+    {
+      "name": "Writing an order total is refused",
+      "operation": "update",
+      "entity": "Order",
+      "expectation": "rejected",
+      "expected_message": "derived"
+    }
+  ]
+}

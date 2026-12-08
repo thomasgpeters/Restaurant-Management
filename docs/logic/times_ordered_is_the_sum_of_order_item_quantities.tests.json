@@ -1,0 +1,16 @@
+{
+  "cases": [
+    {
+      "name": "Adding a line of 2 adds 2",
+      "operation": "insert",
+      "entity": "OrderItem",
+      "expectation": "accepted"
+    },
+    {
+      "name": "Deleting the line subtracts its quantity",
+      "operation": "delete",
+      "entity": "OrderItem",
+      "expectation": "accepted"
+    }
+  ]
+}

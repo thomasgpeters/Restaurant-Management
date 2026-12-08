@@ -1,0 +1,3 @@
+The order's server must cover the table
+
+A Dine-In order that names a table must name a server who is assigned to that table for the shift date. A one-table assignment wins over a section assignment. An order with no server assigned to its table is refused with a message telling the manager to assign one on the shift board.

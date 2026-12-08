@@ -1,0 +1,5 @@
+times_ordered is the sum of order line quantities
+
+A menu item's times_ordered is the sum of quantity over its order lines. Adding a line adds its quantity, changing the quantity adjusts it, and deleting the line subtracts it. The order screen sorts large photo tiles by this number.
+
+Known limit: lines of a cancelled order still count. Owner decision pending on a trailing 30-day window.

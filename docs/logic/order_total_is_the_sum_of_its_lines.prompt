@@ -1,0 +1,3 @@
+Order total is the sum of its lines
+
+An order's total is the sum of unit_price times quantity over its lines. When a line is added, its unit_price is copied from the menu item, so a later price change does not alter past orders. Clients send the dish and the quantity, never the total.

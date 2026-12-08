@@ -15,7 +15,8 @@
 BEGIN;
 
 -- ── Clear any existing data (safe re-run) ───────────────────────────────
-TRUNCATE TABLE order_item, orders, menu_item, category, app_user, restaurant RESTART IDENTITY CASCADE;
+TRUNCATE TABLE user_favorite, server_assignment, order_item, orders, dining_table, dining_section,
+               menu_item, category, app_user, restaurant RESTART IDENTITY CASCADE;
 
 -- ── Restaurant ──────────────────────────────────────────────────────────
 INSERT INTO restaurant (id, name, cuisine_type, description)
@@ -73,6 +74,41 @@ INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
     ('sia_frontdesk', 'Siam Garden Front Desk', 'Front Desk', 1),
     ('sia_kitchen',   'Siam Garden Kitchen',    'Kitchen',    1);
 
+-- ── Seating: sections, tables (number, seats), and today's server assignment ──
+INSERT INTO app_user (username, display_name, role, restaurant_id) VALUES
+    ('sia_server',  'Siam Garden Server',   'Server', (SELECT MIN(id) FROM restaurant)),
+    ('sia_server2', 'Siam Garden Server 2', 'Server', (SELECT MIN(id) FROM restaurant));
+
+INSERT INTO dining_section (name, sort_order, restaurant_id) VALUES
+    ('Window', 1, (SELECT MIN(id) FROM restaurant)),
+    ('Center', 2, (SELECT MIN(id) FROM restaurant)),
+    ('Counter', 3, (SELECT MIN(id) FROM restaurant)),
+    ('Patio', 4, (SELECT MIN(id) FROM restaurant));
+
+-- Window 1-4 (2 seats), Center 5-10 (4 seats; 9-10 seat 6), Counter 11-16 (1-seat stools), Patio 17-20 (4 seats)
+INSERT INTO dining_table (table_number, seats, pos_x, pos_y, section_id, restaurant_id)
+SELECT t.n, t.seats, t.x, t.y, s.id, s.restaurant_id
+FROM (VALUES
+    (1, 2, 0, 0, 'Window'), (2, 2, 1, 0, 'Window'), (3, 2, 2, 0, 'Window'), (4, 2, 3, 0, 'Window'),
+    (5, 4, 0, 2, 'Center'), (6, 4, 1, 2, 'Center'), (7, 4, 2, 2, 'Center'), (8, 4, 3, 2, 'Center'),
+    (9, 6, 0, 3, 'Center'), (10, 6, 2, 3, 'Center'),
+    (11, 1, 0, 5, 'Counter'), (12, 1, 1, 5, 'Counter'), (13, 1, 2, 5, 'Counter'),
+    (14, 1, 3, 5, 'Counter'), (15, 1, 4, 5, 'Counter'), (16, 1, 5, 5, 'Counter'),
+    (17, 4, 5, 0, 'Patio'), (18, 4, 6, 0, 'Patio'), (19, 4, 5, 2, 'Patio'), (20, 4, 6, 2, 'Patio')
+) AS t(n, seats, x, y, section)
+JOIN dining_section s ON s.name = t.section;
+
+-- Server 1 covers the Window and Center sections today; table 4 is a one-table override for Server 2.
+INSERT INTO server_assignment (shift_date, user_id, section_id, restaurant_id)
+SELECT CURRENT_DATE, u.id, s.id, s.restaurant_id
+FROM dining_section s JOIN app_user u ON u.username = 'sia_server'
+WHERE s.name IN ('Window', 'Center');
+
+INSERT INTO server_assignment (shift_date, user_id, table_id, restaurant_id)
+SELECT CURRENT_DATE, u.id, t.id, t.restaurant_id
+FROM dining_table t JOIN app_user u ON u.username = 'sia_server2'
+WHERE t.table_number = 4;
+
 -- ── Sample Orders ───────────────────────────────────────────────────────
 INSERT INTO orders (table_number, status, customer_name, notes, created_at, updated_at, total, restaurant_id) VALUES
     (1, 'Pending',     'Walk-In Guest', '',         NOW(), NOW(), 24.97, 1),
@@ -101,5 +137,8 @@ SELECT setval(pg_get_serial_sequence('menu_item',  'id'), COALESCE((SELECT MAX(i
 SELECT setval(pg_get_serial_sequence('orders',     'id'), COALESCE((SELECT MAX(id) FROM orders),     1));
 SELECT setval(pg_get_serial_sequence('order_item', 'id'), COALESCE((SELECT MAX(id) FROM order_item), 1));
 SELECT setval(pg_get_serial_sequence('app_user',   'id'), COALESCE((SELECT MAX(id) FROM app_user),   1));
+SELECT setval(pg_get_serial_sequence('dining_section',    'id'), COALESCE((SELECT MAX(id) FROM dining_section),    1));
+SELECT setval(pg_get_serial_sequence('dining_table',      'id'), COALESCE((SELECT MAX(id) FROM dining_table),      1));
+SELECT setval(pg_get_serial_sequence('server_assignment', 'id'), COALESCE((SELECT MAX(id) FROM server_assignment), 1));
 
 COMMIT;

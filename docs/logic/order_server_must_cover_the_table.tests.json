@@ -1,0 +1,23 @@
+{
+  "cases": [
+    {
+      "name": "An unassigned server on a table is refused",
+      "operation": "insert",
+      "entity": "Order",
+      "expectation": "rejected",
+      "expected_message": "not assigned to this table"
+    },
+    {
+      "name": "A section-assigned server is accepted",
+      "operation": "insert",
+      "entity": "Order",
+      "expectation": "accepted"
+    },
+    {
+      "name": "A one-table override wins over the section server",
+      "operation": "insert",
+      "entity": "Order",
+      "expectation": "accepted"
+    }
+  ]
+}

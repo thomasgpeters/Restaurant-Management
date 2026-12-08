@@ -1,0 +1,17 @@
+{
+  "cases": [
+    {
+      "name": "Seating a second party at an occupied table is refused",
+      "operation": "insert",
+      "entity": "Order",
+      "expectation": "rejected",
+      "expected_message": "already has an open order"
+    },
+    {
+      "name": "Seating a party after the first order is Completed is allowed",
+      "operation": "insert",
+      "entity": "Order",
+      "expectation": "accepted"
+    }
+  ]
+}

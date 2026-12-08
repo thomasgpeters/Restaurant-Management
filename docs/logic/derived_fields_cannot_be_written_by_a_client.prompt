@@ -1,0 +1,3 @@
+Derived fields cannot be written by a client
+
+A client request that sets times_ordered, an order total, ready_at or completed_at is refused. These values come only from the rules.

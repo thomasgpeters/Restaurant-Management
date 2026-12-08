@@ -1,0 +1,30 @@
+{
+  "cases": [
+    {
+      "name": "Ready cannot go back to Preparing",
+      "operation": "update",
+      "entity": "Order",
+      "expectation": "rejected",
+      "expected_message": "cannot move backwards"
+    },
+    {
+      "name": "A Dine-In order cannot be Picked Up",
+      "operation": "update",
+      "entity": "Order",
+      "expectation": "rejected",
+      "expected_message": "Dine-In orders are Served"
+    },
+    {
+      "name": "A Queued order can be Cancelled",
+      "operation": "update",
+      "entity": "Order",
+      "expectation": "accepted"
+    },
+    {
+      "name": "Becoming Ready stamps ready_at",
+      "operation": "update",
+      "entity": "Order",
+      "expectation": "accepted"
+    }
+  ]
+}

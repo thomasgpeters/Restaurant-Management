@@ -15,7 +15,11 @@
 namespace api {
 
 using Json = nlohmann::json;
-using Query = std::vector<std::pair<std::string, std::string>>;
+// Query entries are (name, value). Entries named "filter[field]" are sent as one
+// typed ALS filter list (filter=[{"name":..,"op":"eq","val":..}]): ALS casts the
+// plain filter[field]=1 form to VARCHAR and Postgres then rejects it on integer
+// columns. Pass numbers as numbers and strings as strings.
+using Query = std::vector<std::pair<std::string, Json>>;
 
 struct ApiError : std::runtime_error {
     long status;  // HTTP status, 0 when the server could not be reached
@@ -46,9 +50,8 @@ public:
                 const std::string& type, const Json& attributes);
     void remove(const std::string& path, const std::string& id);
 
-    // Filter helper: filter[field]=value
-    static std::pair<std::string, std::string> filter(const std::string& field,
-                                                      const std::string& value);
+    // Equality filter on one field; combined with the others using AND.
+    static std::pair<std::string, Json> filter(const std::string& field, Json value);
 
     // Explicit login; called lazily when credentials are configured.
     void login();

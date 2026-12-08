@@ -73,15 +73,19 @@ Json parseBody(const std::string& raw) {
     return j.is_discarded() ? Json::object() : j;
 }
 
-// JSON:API errors: {"errors":[{"title","detail"}]}. ALS also sends {"message"}.
+// ALS error bodies seen in practice: {"errors":[{"title","detail"}]} (JSON:API),
+// {"msg":"Missing Authorization Header"} (JWT layer) and a bare string
+// ("Wrong username or password" from /auth/login).
 std::string errorText(const Json& body, long status) {
     std::string msg;
+    if (body.is_string()) msg = body.get<std::string>();
     if (body.is_object()) {
         if (body.contains("errors") && body["errors"].is_array() && !body["errors"].empty()) {
             const Json& e = body["errors"][0];
             msg = str(e, "detail");
             if (msg.empty()) msg = str(e, "title");
         }
+        if (msg.empty()) msg = str(body, "msg");
         if (msg.empty()) msg = str(body, "message");
     }
     if (msg.empty()) msg = "request failed";
@@ -125,12 +129,23 @@ std::string ApiClient::buildUrl(const std::string& path, const Query& query) con
 
     CURL* curl = curl_easy_init();
     url += url.find('?') == std::string::npos ? '?' : '&';
+    Json filters = Json::array();
     bool first = true;
-    for (const auto& kv : query) {
+    auto add = [&](const std::string& k, const std::string& v) {
         if (!first) url += '&';
         first = false;
-        url += escape(curl, kv.first) + "=" + escape(curl, kv.second);
+        url += escape(curl, k) + "=" + escape(curl, v);
+    };
+    for (const auto& kv : query) {
+        if (kv.first.rfind("filter[", 0) == 0 && kv.first.back() == ']') {
+            filters.push_back({{"name", kv.first.substr(7, kv.first.size() - 8)},
+                               {"op", "eq"},
+                               {"val", kv.second}});
+        } else {
+            add(kv.first, kv.second.is_string() ? kv.second.get<std::string>() : kv.second.dump());
+        }
     }
+    if (!filters.empty()) add("filter", filters.dump());
     curl_easy_cleanup(curl);
     return url;
 }
@@ -190,9 +205,8 @@ void ApiClient::remove(const std::string& path, const std::string& id) {
     request("DELETE", p + id + "/", {}, "", true);
 }
 
-std::pair<std::string, std::string> ApiClient::filter(const std::string& field,
-                                                      const std::string& value) {
-    return {"filter[" + field + "]", value};
+std::pair<std::string, Json> ApiClient::filter(const std::string& field, Json value) {
+    return {"filter[" + field + "]", std::move(value)};
 }
 
 // ─── Null-safe readers ───────────────────────────────────────────────────────

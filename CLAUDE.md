@@ -24,7 +24,12 @@ DATA_SOURCE_TYPE=ALS ./restaurant_pos --docroot . --http-listen 0.0.0.0:8080
 ```
 
 ALS credentials come from the environment only: `ALS_AUTH_USER` and `ALS_AUTH_PASS` (unset means anonymous).
-Tests (no Wt or ALS needed; they start `tests/mock_als.py`): `cmake .. -DBUILD_TESTS=ON && make && ctest`.
+Tests run against a live ALS, never a mock. Generate one from the schema in a scratch database:
+`psql scratch -f sql/schema.sql -f sql/seed_thai.sql`, then
+`ApiLogicServer create --project_name=als_test --db_url=postgresql://...` and run it on port 5656
+(add `--auth-provider-type=sql` and `SECURITY_ENABLED=true SECURITY_PROVIDER=sql` for JWT; login is admin / p).
+Then `cmake .. -DBUILD_TESTS=ON && make && ctest`; set `ALS_TEST_URL`, `ALS_AUTH_USER`, `ALS_AUTH_PASS` as needed.
+The test creates and removes its own `zz-test` rows.
 
 `DATA_SOURCE_TYPE=LOCAL` (default) uses embedded SQLite for development. Data source can also be set in
 `data/site-config.json`. See `README.md` for the ALS setup steps.
@@ -36,7 +41,7 @@ src/main.cpp            entry point, data source selection
 src/models/             Dto.h (plain DTOs), Models.h (Wt::Dbo, local mode only)
 src/services/           IApiService, RestApiService (ALS), LocalApiService (SQLite), SiteConfig,
                         ApiClient (JSON:API + JWT, no Wt), AlsResources.h (resource names, one place)
-tests/                  ApiClient and RestApiService tests, mock_als.py
+tests/                  live_als_test.cpp (integration test against a real ALS)
 src/ui/                 RestaurantApp shell, routing, header, theme
 src/widgets/            ManagerView, FrontDeskView, MobileFrontDeskView, KitchenView
 resources/style.css     themes via CSS custom properties (data-theme)
@@ -86,6 +91,12 @@ only picks a role; do not treat it as security.
 - ALS may require a parent as a `relationships` entry ("Missing Parent") or reject it (`'fk': 'fk'`).
   Try plain attributes first and add a relationship only when ALS demands it.
 - Do not write derived fields (totals, `times_ordered`, table state) from the client.
+- Send filters as the typed list `filter=[{"name":..,"op":"eq","val":..}]` (ApiClient does this). The plain
+  `filter[col]=1` form is cast to VARCHAR on the psycopg 3 driver and fails on integer columns.
+- An ALS database error can leave its session aborted ("current transaction is aborted") so every later request fails
+  until ALS restarts. If everything suddenly returns 500, find the first error in the ALS log.
+- ALS refuses to delete an order that still has lines: delete the `OrderItem` rows first.
+- Error bodies come in three shapes (JSON:API `errors`, `{"msg"}`, a bare string); ApiClient handles all three.
 
 ## 9. Workflow
 

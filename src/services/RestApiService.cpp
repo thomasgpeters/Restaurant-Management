@@ -158,8 +158,8 @@ T mapOne(const Json& doc, T (*fn)(const Json&)) {
     return d.is_object() ? fn(d) : T{};
 }
 
-std::pair<std::string, std::string> eq(const std::string& field, long long v) {
-    return api::ApiClient::filter(field, std::to_string(v));
+std::pair<std::string, Json> eq(const std::string& field, long long v) {
+    return api::ApiClient::filter(field, v);
 }
 
 // Statuses after which an order no longer occupies the kitchen or a table.

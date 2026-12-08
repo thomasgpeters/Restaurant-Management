@@ -98,20 +98,15 @@ add_custom_command(TARGET restaurant_pos POST_BUILD
 install(TARGETS restaurant_pos DESTINATION bin)
 install(DIRECTORY resources/ DESTINATION share/restaurant_pos/resources)
 
-# ─── Tests (ApiClient against tests/mock_als.py; no Wt needed) ───────────────
-option(BUILD_TESTS "Build unit tests" OFF)
+# ─── Integration test against a live ALS (no mocks) ──────────────────────────
+# ALS_TEST_URL (default http://localhost:5656/api), optional ALS_AUTH_USER/PASS.
+# Creates and removes its own "zz-test" rows; point it at a scratch database.
+option(BUILD_TESTS "Build the live ALS integration test" OFF)
 if(BUILD_TESTS)
     enable_testing()
-    add_executable(api_client_test tests/api_client_test.cpp src/services/ApiClient.cpp)
-    target_include_directories(api_client_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(api_client_test PRIVATE CURL::libcurl nlohmann_json::nlohmann_json pthread)
-    add_test(NAME api_client
-        COMMAND ${CMAKE_SOURCE_DIR}/tests/run_api_client_test.sh $<TARGET_FILE:api_client_test>)
-
-    add_executable(rest_service_test tests/rest_service_test.cpp
+    add_executable(live_als_test tests/live_als_test.cpp
         src/services/RestApiService.cpp src/services/ApiClient.cpp src/services/SiteConfig.cpp)
-    target_include_directories(rest_service_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
-    target_link_libraries(rest_service_test PRIVATE CURL::libcurl nlohmann_json::nlohmann_json pthread)
-    add_test(NAME rest_service
-        COMMAND ${CMAKE_SOURCE_DIR}/tests/run_api_client_test.sh $<TARGET_FILE:rest_service_test>)
+    target_include_directories(live_als_test PRIVATE ${CMAKE_SOURCE_DIR}/src)
+    target_link_libraries(live_als_test PRIVATE CURL::libcurl nlohmann_json::nlohmann_json pthread)
+    add_test(NAME live_als COMMAND live_als_test)
 endif()
